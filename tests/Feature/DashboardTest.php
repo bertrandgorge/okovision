@@ -62,4 +62,17 @@ class DashboardTest extends TestCase
         $this->assertTrue($live['pending']);
         Http::assertNothingSent();
     }
+
+    /** Aucune page de suivi ou de réglage n'attend la chaudière pour s'afficher : la lecture se fait en différé. */
+    public function test_boiler_pages_render_without_calling_the_boiler(): void
+    {
+        settings()->set('boiler.url', 'http://boiler.test');
+        Http::fake(['*' => Http::response('', 500)]);
+        $this->actingAs(User::factory()->create());
+
+        foreach (['/', '/eau-chaude', '/chauffage', '/reglages', '/programmes'] as $url) {
+            $this->get($url)->assertOk()->assertSee('wire:init="loadBoiler"', false);
+        }
+        Http::assertNothingSent();
+    }
 }

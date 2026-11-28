@@ -1,4 +1,5 @@
 <x-filament-panels::page>
+    <x-boiler-loading />
     @php
         $catalog = app(\App\Okofen\Catalog::class);
         $fmt = fn ($x, $d = 1) => $x === null ? '—' : number_format((float) $x, $d, ',', ' ');
@@ -75,7 +76,7 @@
                     @foreach ($keys as $key)
                         @php $r = $row($key); @endphp
                         <x-setting-row :key="$key" :label="$r['label']" :param="$r['param']" :value="$edit[$key] ?? null" :current="$current[$key] ?? null"
-                            :changed="$this->isSettingChanged($key)" :factory="$this->factoryValue($key)" :help="$r['help']" :disabled="$error !== null"
+                            :changed="$this->isSettingChanged($key)" :factory="$this->factoryValue($key)" :help="$r['help']" :disabled="$error !== null || $boilerPending"
                             x-bind:class="hl.includes('{{ $key }}') && '{{ $hlClass }}'">
                             <x-filament::input.wrapper :valid="! $this->isSettingChanged($key)" :suffix="$r['unit'] ?: null">
                                 <x-filament::input type="number" wire:model.live.debounce.500ms="edit.{{ $key }}" :step="$r['step']" :min="$r['min']" :max="$r['max']" />
@@ -123,7 +124,7 @@
                         @foreach (['slope', 'foot', 'influence', 'flow_min', 'flow_max', 'raise'] as $key)
                             @php $r = $row($key); @endphp
                             <x-setting-row :key="$key" :label="$r['label']" :param="$r['param']" :value="$edit[$key] ?? null" :current="$current[$key] ?? null"
-                                :changed="$this->isSettingChanged($key)" :factory="$this->factoryValue($key)" :help="$r['help']" :disabled="$error !== null"
+                                :changed="$this->isSettingChanged($key)" :factory="$this->factoryValue($key)" :help="$r['help']" :disabled="$error !== null || $boilerPending"
                                 :wide="$key === 'influence'" x-bind:class="hl.includes('{{ $key }}') && '{{ $hlClass }}'">
                                 @if ($key === 'influence')
                                     {{-- liste déroulante 0–5 : chaque valeur avec son effet --}}

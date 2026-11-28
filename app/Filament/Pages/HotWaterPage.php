@@ -5,9 +5,11 @@ namespace App\Filament\Pages;
 use App\Analysis\HotWater;
 use App\Charts\ChartFactory;
 use App\Filament\Concerns\AppliesSettings;
+use App\Filament\Concerns\DefersBoilerReads;
 use App\Models\BoilerProfile;
 use App\Okofen\BoilerService;
 use App\Okofen\Catalog;
+use App\Okofen\Exceptions\BoilerOffline;
 use App\Okofen\SettingsHistory;
 use App\Okofen\TimeProgram;
 use Carbon\CarbonImmutable;
@@ -23,6 +25,7 @@ use Livewire\Attributes\Url;
 class HotWaterPage extends Page
 {
     use AppliesSettings;
+    use DefersBoilerReads;
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedBeaker;
 
@@ -71,7 +74,14 @@ class HotWaterPage extends Page
             $last = DB::table('measurements')->max('ts');
             $this->date = $last ? substr($last, 0, 10) : now()->format('Y-m-d');
         }
-        $this->load();
+        $this->boiler(fn () => $this->load());
+    }
+
+    protected function boilerLoaded(bool $pending): void
+    {
+        if ($pending) {
+            $this->load();
+        }
     }
 
     /** Après l'écriture d'un programme ECS : les plages du graphique et du diagnostic changent. */
@@ -98,7 +108,8 @@ class HotWaterPage extends Page
             $this->current = array_map(fn ($name) => isset($values[$name]) ? $values[$name]->value() : null, self::PARAMS);
             $this->error = null;
         } catch (\Throwable $e) {
-            $this->error = $e->getMessage();
+            // Rendu « cache seul » : pas une erreur, la lecture différée (loadBoiler) complétera
+            $e instanceof BoilerOffline ? $this->boilerPending = true : $this->error = $e->getMessage();
             $profile = BoilerProfile::query()->latest()->first();
             $this->current = array_map(fn ($name) => $profile?->values[$name] ?? null, self::PARAMS);
         }
@@ -136,7 +147,7 @@ class HotWaterPage extends Page
                 ->label('Charger le ballon maintenant')
                 ->icon(Heroicon::OutlinedBolt)
                 ->color('gray')
-                ->disabled(fn () => $this->error !== null)
+                ->disabled(fn () => $this->error !== null || $this->boilerPending)
                 ->requiresConfirmation()
                 ->modalDescription('Charge unique du ballon jusqu\'à la consigne, même hors plage horaire.')
                 ->action(function (BoilerService $boiler) {
@@ -153,7 +164,7 @@ class HotWaterPage extends Page
             Action::make('apply')
                 ->label('Appliquer à la chaudière')
                 ->icon(Heroicon::OutlinedPaperAirplane)
-                ->disabled(fn () => $this->changes() === [] || $this->error !== null)
+                ->disabled(fn () => $this->changes() === [] || $this->error !== null || $this->boilerPending)
                 ->requiresConfirmation()
                 ->modalHeading('Appliquer les réglages d\'eau chaude ?')
                 ->modalDescription(fn () => new HtmlString($this->changesDescription()))
@@ -195,13 +206,13 @@ class HotWaterPage extends Page
         $last = $analysis->lastDisinfection();
 
         try {
-            $windows = app(TimeProgram::class)->dhwWindows();
+            $windows = $this->boiler(fn () => app(TimeProgram::class)->dhwWindows());
         } catch (\Throwable) {
             $windows = null;
         }
 
         $month = array_slice($daily, -30);
-        $tank = app(BoilerService::class)->live()['values']['dhw1_temp'] ?? DB::table('measurements')->orderByDesc('ts')->value('dhw1_temp_on');
+        $tank = $this->boiler(fn () => app(BoilerService::class)->live())['values']['dhw1_temp'] ?? DB::table('measurements')->orderByDesc('ts')->value('dhw1_temp_on');
 
         return [
             'params' => array_map(fn ($name) => $catalog->parameter($name), self::PARAMS),

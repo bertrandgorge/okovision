@@ -1,4 +1,5 @@
 <x-filament-panels::page>
+    <x-boiler-loading />
     @php
         $fmt = fn ($x, $d = 1) => $x === null ? null : number_format((float) $x, $d, ',', ' ');
         $days = \App\Okofen\TimeProgram::DAYS;
@@ -81,7 +82,7 @@
             @foreach ($params as $key => $p)
                 @continue($p === null)
                 <x-setting-row :key="$key" :param="$p" :value="$edit[$key] ?? null" :current="$current[$key] ?? null"
-                    :changed="$this->isSettingChanged($key)" :factory="$this->factoryValue($key)" :help="$help[$key] ?? null" :disabled="$error !== null">
+                    :changed="$this->isSettingChanged($key)" :factory="$this->factoryValue($key)" :help="$help[$key] ?? null" :disabled="$error !== null || $boilerPending">
                     <x-filament::input.wrapper :valid="! $this->isSettingChanged($key)" :suffix="$p['unit'] ?? null">
                         @if (($p['type'] ?? '') === 'enum')
                             <x-filament::input.select wire:model.live="edit.{{ $key }}">

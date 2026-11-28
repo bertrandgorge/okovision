@@ -5,9 +5,11 @@ namespace App\Filament\Pages;
 use App\Analysis\HeatingCurve;
 use App\Charts\ChartFactory;
 use App\Filament\Concerns\AppliesSettings;
+use App\Filament\Concerns\DefersBoilerReads;
 use App\Models\BoilerProfile;
 use App\Okofen\BoilerService;
 use App\Okofen\Catalog;
+use App\Okofen\Exceptions\BoilerOffline;
 use App\Okofen\SettingsHistory;
 use App\Okofen\TimeProgram;
 use Carbon\CarbonImmutable;
@@ -22,6 +24,7 @@ use Livewire\Attributes\Url;
 class HeatingCurvePage extends Page
 {
     use AppliesSettings;
+    use DefersBoilerReads;
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowTrendingUp;
 
@@ -65,7 +68,14 @@ class HeatingCurvePage extends Page
             $last = DB::table('measurements')->max('ts');
             $this->date = $last ? substr($last, 0, 10) : now()->format('Y-m-d');
         }
-        $this->load();
+        $this->boiler(fn () => $this->load());
+    }
+
+    protected function boilerLoaded(bool $pending): void
+    {
+        if ($pending) {
+            $this->load();
+        }
     }
 
     public function previous(): void
@@ -93,7 +103,8 @@ class HeatingCurvePage extends Page
             }
             $this->error = null;
         } catch (\Throwable $e) {
-            $this->error = $e->getMessage();
+            // Rendu « cache seul » : pas une erreur, la lecture différée (loadBoiler) complétera
+            $e instanceof BoilerOffline ? $this->boilerPending = true : $this->error = $e->getMessage();
             // à défaut : dernier profil connu, sinon valeurs par défaut
             $profile = BoilerProfile::query()->latest()->first();
             $values = array_map(fn ($name) => $profile?->values[$name] ?? null, self::PARAMS);
@@ -146,7 +157,7 @@ class HeatingCurvePage extends Page
             Action::make('apply')
                 ->label('Tout appliquer')
                 ->icon(Heroicon::OutlinedPaperAirplane)
-                ->disabled(fn () => $this->changes() === [] || $this->error !== null)
+                ->disabled(fn () => $this->changes() === [] || $this->error !== null || $this->boilerPending)
                 ->requiresConfirmation()
                 ->modalHeading('Appliquer ces réglages de chauffage ?')
                 ->modalDescription(fn () => new HtmlString($this->changesDescription()))
@@ -202,7 +213,7 @@ class HeatingCurvePage extends Page
 
         // Journée : réglages en vigueur à chaque instant (journal des modifications, valeurs actuelles en repli)
         try {
-            $windows = app(TimeProgram::class)->windows('hk');
+            $windows = $this->boiler(fn () => app(TimeProgram::class)->windows('hk'));
         } catch (\Throwable) {
             $windows = null;
         }

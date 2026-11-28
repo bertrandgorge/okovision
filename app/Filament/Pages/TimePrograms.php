@@ -2,7 +2,9 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\DefersBoilerReads;
 use App\Okofen\Catalog;
+use App\Okofen\Exceptions\BoilerOffline;
 use App\Okofen\SpecialPrograms;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
@@ -12,6 +14,8 @@ use Filament\Support\Icons\Heroicon;
 
 class TimePrograms extends Page
 {
+    use DefersBoilerReads;
+
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;
 
     protected static ?string $navigationLabel = 'Programmes horaires';
@@ -40,7 +44,14 @@ class TimePrograms extends Page
 
     public function mount(): void
     {
-        $this->loadSpecials();
+        $this->boiler(fn () => $this->loadSpecials());
+    }
+
+    protected function boilerLoaded(bool $pending): void
+    {
+        if ($pending) {
+            $this->loadSpecials();
+        }
     }
 
     public function loadSpecials(bool $fresh = false): void
@@ -48,7 +59,9 @@ class TimePrograms extends Page
         $f = fn (?CarbonImmutable $t) => $t?->format('Y-m-d\TH:i');
         try {
             $r = app(SpecialPrograms::class)->read($fresh);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            // Rendu « cache seul » : la lecture différée (loadBoiler) complétera
+            $this->boilerPending = $e instanceof BoilerOffline;
             $this->specials = null;
 
             return;

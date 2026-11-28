@@ -1,4 +1,5 @@
 <x-filament-panels::page>
+    <x-boiler-loading />
     @if ($error)
         <div class="rounded-xl bg-danger-50 p-4 text-sm text-danger-800 ring-1 ring-danger-200 dark:bg-danger-950/40 dark:text-danger-200 dark:ring-danger-800">
             Lecture impossible : {{ $error }}

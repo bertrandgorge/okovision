@@ -1,4 +1,5 @@
 <x-filament-panels::page>
+    <x-boiler-loading />
     @php $fmtDate = fn (?string $t) => $t ? \Carbon\Carbon::parse($t)->translatedFormat('D d M à H:i') : '—'; @endphp
 
     {{-- Programmes soirée et vacances (circuit de chauffage) --}}
@@ -6,7 +7,7 @@
         <x-filament::section heading="Programme soirée" icon="heroicon-o-moon"
             description="Force le chauffage en confort jusqu'à l'heure choisie, puis la chaudière revient seule à son programme habituel.">
             @if ($specials === null)
-                <p class="text-sm text-gray-500">Chaudière injoignable.</p>
+                <p class="text-sm text-gray-500">{{ $boilerPending ? 'Lecture de la chaudière…' : 'Chaudière injoignable.' }}</p>
             @else
                 <div class="space-y-3">
                     <div class="flex items-center gap-2 text-sm">
@@ -42,7 +43,7 @@
         <x-filament::section heading="Programme vacances" icon="heroicon-o-paper-airplane"
             description="Entre deux dates, remplace le programme de chauffage par une température d'ambiance plus économique.">
             @if ($specials === null)
-                <p class="text-sm text-gray-500">Chaudière injoignable.</p>
+                <p class="text-sm text-gray-500">{{ $boilerPending ? 'Lecture de la chaudière…' : 'Chaudière injoignable.' }}</p>
             @else
                 @php $vac = $specials['vacation']; @endphp
                 <div class="space-y-3">

@@ -19,7 +19,7 @@ class TimeProgramEditorTest extends TestCase
         $this->actingAs(User::factory()->create());
         $this->mock(TimeProgram::class)->shouldReceive('read')->andReturn(['days' => $days, 'active' => 0]);
 
-        return Livewire::test(TimeProgramEditor::class, ['circuit' => 'hk']);
+        return Livewire::withoutLazyLoading()->test(TimeProgramEditor::class, ['circuit' => 'hk']);
     }
 
     public function test_same_slots_every_day_opens_with_a_single_row(): void

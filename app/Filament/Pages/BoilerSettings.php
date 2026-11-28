@@ -2,10 +2,12 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\DefersBoilerReads;
 use App\Models\BoilerParameterChange;
 use App\Models\BoilerProfile;
 use App\Okofen\BoilerService;
 use App\Okofen\Catalog;
+use App\Okofen\Exceptions\BoilerOffline;
 use App\Okofen\SpecialPrograms;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -19,6 +21,8 @@ use Livewire\Attributes\Url;
 
 class BoilerSettings extends Page
 {
+    use DefersBoilerReads;
+
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedAdjustmentsHorizontal;
 
     protected static ?string $navigationLabel = 'Réglages chaudière';
@@ -75,9 +79,18 @@ class BoilerSettings extends Page
 
     public function mount(): void
     {
-        $this->load('basic');
-        if ($this->level === 'expert') {
-            $this->load('expert');
+        $this->boiler(function () {
+            $this->load('basic');
+            if ($this->level === 'expert') {
+                $this->load('expert');
+            }
+        });
+    }
+
+    protected function boilerLoaded(bool $pending): void
+    {
+        if ($pending) {
+            $this->mount();
         }
     }
 
@@ -105,7 +118,8 @@ class BoilerSettings extends Page
             }
             $this->error = null;
         } catch (\Throwable $e) {
-            $this->error = $e->getMessage();
+            // Rendu « cache seul » : pas une erreur, la lecture différée (loadBoiler) complétera
+            $e instanceof BoilerOffline ? $this->boilerPending = true : $this->error = $e->getMessage();
         }
     }
 
@@ -198,7 +212,7 @@ class BoilerSettings extends Page
             Action::make('apply')
                 ->label(fn () => 'Appliquer'.(($n = count($this->changes())) ? " ({$n})" : ''))
                 ->icon(Heroicon::OutlinedPaperAirplane)
-                ->disabled(fn () => $this->changes() === [] || $this->error !== null)
+                ->disabled(fn () => $this->changes() === [] || $this->error !== null || $this->boilerPending)
                 ->requiresConfirmation()
                 ->modalHeading('Écrire ces réglages sur la chaudière ?')
                 ->modalDescription(fn () => new HtmlString($this->describe($this->changes())))

@@ -7,10 +7,10 @@ use App\Analysis\HeatingStatus;
 use App\Analysis\StockEstimator;
 use App\Charts\ChartFactory;
 use App\Diagnostics\ReportToken;
+use App\Filament\Concerns\DefersBoilerReads;
 use App\Models\AlertEvent;
 use App\Models\BurnerCycle;
 use App\Models\DailyStat;
-use App\Okofen\BoilerClient;
 use App\Okofen\BoilerService;
 use App\Okofen\Catalog;
 use App\Okofen\Exceptions\BoilerOffline;
@@ -27,6 +27,8 @@ use Livewire\Attributes\Url;
 
 class Dashboard extends BaseDashboard
 {
+    use DefersBoilerReads;
+
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedHome;
 
     protected static ?string $title = 'Tableau de bord';
@@ -63,28 +65,10 @@ class Dashboard extends BaseDashboard
         $this->date = $next->format('Y-m-d');
     }
 
-    /**
-     * Vrai seulement pendant l'appel différé loadBoiler() : les autres rendus (chargement de la page, changement de jour)
-     * n'interrogent jamais la chaudière et se contentent du cache, pour s'afficher sans attendre.
-     */
-    private bool $fetching = false;
-
-    /** Appelé en JS après l'affichage (wire:init) puis périodiquement (wire:poll) : lit la chaudière et met la page à jour */
-    public function loadBoiler(): void
+    /** Lecture différée (wire:init, wire:poll) : relit aussi le programme soirée */
+    protected function boilerLoaded(bool $pending): void
     {
-        $this->fetching = true;
         $this->party = false;
-    }
-
-    /**
-     * @template T
-     *
-     * @param  callable(): T  $fn
-     * @return T
-     */
-    private function boiler(callable $fn): mixed
-    {
-        return $this->fetching ? $fn() : BoilerClient::cacheOnly($fn);
     }
 
     /** @var array{active: bool, until: ?CarbonImmutable}|null|false false = pas encore lu */

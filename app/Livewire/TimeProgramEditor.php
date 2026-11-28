@@ -9,13 +9,16 @@ use App\Okofen\TimeProgram;
 use Carbon\CarbonImmutable;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Lazy;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
  * Éditeur d'un programme horaire (chauffage, eau chaude ou bouclage) : aperçu de la semaine, plages jour par jour,
  * activation du programme 1 ou 2 et écriture sur la chaudière. Émet « time-program-saved » après une écriture.
+ * Chargé en différé (#[Lazy], requête à part) : la page s'affiche sans attendre la lecture du programme sur la chaudière.
  */
+#[Lazy]
 class TimeProgramEditor extends Component
 {
     #[Locked]
@@ -41,6 +44,12 @@ class TimeProgramEditor extends Component
 
     /** Jour qui porte les plages en mode « tous les jours » */
     public const ALL_DAYS_SOURCE = 1;
+
+    /** @param  array{circuit?: string}  $params */
+    public function placeholder(array $params = []): View
+    {
+        return view('livewire.time-program-editor-placeholder', ['label' => TimeProgram::CIRCUITS[$params['circuit'] ?? ''] ?? null]);
+    }
 
     public function mount(string $circuit): void
     {
