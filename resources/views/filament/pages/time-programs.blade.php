@@ -7,7 +7,7 @@
         <x-filament::section heading="Programme soirée" icon="heroicon-o-moon"
             description="Force le chauffage en confort jusqu'à l'heure choisie, puis la chaudière revient seule à son programme habituel.">
             @if ($specials === null)
-                <p class="text-sm text-gray-500">{{ $boilerPending ? 'Lecture de la chaudière…' : 'Chaudière injoignable.' }}</p>
+                <p class="text-sm text-gray-500">{{ read_only() ? 'Non disponible dans la démo.' : ($boilerPending ? 'Lecture de la chaudière…' : 'Chaudière injoignable.') }}</p>
             @else
                 <div class="space-y-3">
                     <div class="flex items-center gap-2 text-sm">
@@ -22,14 +22,14 @@
                         <label class="text-sm">
                             <span class="mb-1 block text-gray-600 dark:text-gray-300">Confort jusqu'au</span>
                             <x-filament::input.wrapper class="w-56">
-                                <x-filament::input type="datetime-local" wire:model="partyEnd" />
+                                <x-filament::input :disabled="read_only()" type="datetime-local" wire:model="partyEnd" />
                             </x-filament::input.wrapper>
                         </label>
-                        <x-filament::button wire:click="startParty" wire:confirm="Activer le programme soirée ?" icon="heroicon-o-play">
+                        <x-filament::button :disabled="read_only()" wire:click="startParty" wire:confirm="Activer le programme soirée ?" icon="heroicon-o-play">
                             {{ $specials['party']['active'] ? 'Modifier la fin' : 'Activer' }}
                         </x-filament::button>
                         @if ($specials['party']['active'])
-                            <x-filament::button color="gray" wire:click="stopParty" wire:confirm="Arrêter le programme soirée ?" icon="heroicon-o-stop">Arrêter</x-filament::button>
+                            <x-filament::button :disabled="read_only()" color="gray" wire:click="stopParty" wire:confirm="Arrêter le programme soirée ?" icon="heroicon-o-stop">Arrêter</x-filament::button>
                         @endif
                     </div>
                     <p class="text-xs text-gray-500 dark:text-gray-400">
@@ -43,7 +43,7 @@
         <x-filament::section heading="Programme vacances" icon="heroicon-o-paper-airplane"
             description="Entre deux dates, remplace le programme de chauffage par une température d'ambiance plus économique.">
             @if ($specials === null)
-                <p class="text-sm text-gray-500">{{ $boilerPending ? 'Lecture de la chaudière…' : 'Chaudière injoignable.' }}</p>
+                <p class="text-sm text-gray-500">{{ read_only() ? 'Non disponible dans la démo.' : ($boilerPending ? 'Lecture de la chaudière…' : 'Chaudière injoignable.') }}</p>
             @else
                 @php $vac = $specials['vacation']; @endphp
                 <div class="space-y-3">
@@ -62,29 +62,29 @@
                         <label class="text-sm">
                             <span class="mb-1 block text-gray-600 dark:text-gray-300">Départ</span>
                             <x-filament::input.wrapper class="w-56">
-                                <x-filament::input type="datetime-local" wire:model="vacationStart" />
+                                <x-filament::input :disabled="read_only()" type="datetime-local" wire:model="vacationStart" />
                             </x-filament::input.wrapper>
                         </label>
                         <label class="text-sm">
                             <span class="mb-1 block text-gray-600 dark:text-gray-300">Fin du programme</span>
                             <x-filament::input.wrapper class="w-56">
-                                <x-filament::input type="datetime-local" wire:model="vacationEnd" />
+                                <x-filament::input :disabled="read_only()" type="datetime-local" wire:model="vacationEnd" />
                             </x-filament::input.wrapper>
                         </label>
                         <label class="text-sm">
                             <span class="mb-1 block text-gray-600 dark:text-gray-300">Température</span>
                             <x-filament::input.wrapper class="w-28" suffix="°C">
-                                <x-filament::input type="number" step="0.5" min="5" max="25" wire:model.live.debounce.500ms="vacationTemp" />
+                                <x-filament::input :disabled="read_only()" type="number" step="0.5" min="5" max="25" wire:model.live.debounce.500ms="vacationTemp" />
                             </x-filament::input.wrapper>
                         </label>
                     </div>
                     <x-param-advice :param="$vacationParam" :value="$vacationTemp" />
                     <div class="flex flex-wrap gap-2">
-                        <x-filament::button wire:click="startVacation" wire:confirm="Programmer les vacances sur la chaudière ?" icon="heroicon-o-play">
+                        <x-filament::button :disabled="read_only()" wire:click="startVacation" wire:confirm="Programmer les vacances sur la chaudière ?" icon="heroicon-o-play">
                             {{ $vac['on'] ? 'Modifier' : 'Programmer' }}
                         </x-filament::button>
                         @if ($vac['on'])
-                            <x-filament::button color="gray" wire:click="stopVacation" wire:confirm="Arrêter le programme vacances ?" icon="heroicon-o-stop">Arrêter</x-filament::button>
+                            <x-filament::button :disabled="read_only()" color="gray" wire:click="stopVacation" wire:confirm="Arrêter le programme vacances ?" icon="heroicon-o-stop">Arrêter</x-filament::button>
                         @endif
                     </div>
                     <p class="text-xs text-gray-500 dark:text-gray-400">

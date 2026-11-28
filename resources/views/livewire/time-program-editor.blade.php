@@ -35,16 +35,16 @@
         <div wire:loading><x-filament::loading-indicator class="h-5 w-5" /></div>
         <div class="ms-auto flex flex-wrap items-center gap-2">
             @if ($error === null && $active !== null && $active !== $program)
-                <x-filament::button color="gray" icon="heroicon-o-check-circle" wire:click="activate"
+                <x-filament::button :disabled="read_only()" color="gray" icon="heroicon-o-check-circle" wire:click="activate"
                     wire:confirm="Utiliser le programme {{ $program + 1 }} sur la chaudière ?">Activer le programme {{ $program + 1 }}</x-filament::button>
             @endif
             @if ($changed)
                 <x-filament::badge color="warning">Modifications non appliquées</x-filament::badge>
                 <x-filament::button color="gray" icon="heroicon-o-arrow-uturn-left" wire:click="resetEdit">Annuler</x-filament::button>
             @endif
-            <x-filament::button icon="heroicon-o-paper-airplane" wire:click="apply" :disabled="! $changed || $invalid !== null"
+            <x-filament::button icon="heroicon-o-paper-airplane" wire:click="apply" :disabled="read_only() || ! $changed || $invalid !== null"
                 wire:confirm="Écrire ce programme sur la chaudière ?{{ $newSummary ? ' Actuel : '.$summary.'. Nouveau : '.$newSummary.'.' : '' }}">Appliquer</x-filament::button>
-            <x-filament::icon-button icon="heroicon-o-arrow-path" color="gray" label="Relire la chaudière" tooltip="Relire la chaudière" wire:click="load" />
+            <x-filament::icon-button :disabled="read_only()" icon="heroicon-o-arrow-path" color="gray" label="Relire la chaudière" tooltip="Relire la chaudière" wire:click="load" />
         </div>
     </div>
 
@@ -102,7 +102,7 @@
                 {{-- Interrupteur « Réglage par jour » --}}
                 <label class="flex cursor-pointer items-center gap-2 text-sm">
                     <span class="text-gray-600 dark:text-gray-300">Réglage par jour</span>
-                    <button type="button" role="switch" aria-checked="{{ $perDay ? 'true' : 'false' }}" wire:click="$toggle('perDay')"
+                    <button @disabled(read_only()) type="button" role="switch" aria-checked="{{ $perDay ? 'true' : 'false' }}" wire:click="$toggle('perDay')"
                         @class(['relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition', 'bg-primary-600' => $perDay, 'bg-gray-300 dark:bg-gray-600' => ! $perDay])>
                         <span @class(['inline-block h-5 w-5 rounded-full bg-white shadow transition', 'translate-x-5.5' => $perDay, 'translate-x-0.5' => ! $perDay])></span>
                     </button>
@@ -128,13 +128,13 @@
                                 <div class="flex items-center gap-1 rounded-lg bg-gray-50 py-1 pe-1 ps-2 ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10">
                                     <span class="me-1 text-xs text-gray-500">de</span>
                                     <x-filament::input.wrapper class="w-28">
-                                        <x-filament::input type="time" wire:model.live.debounce.400ms="edit.{{ $d }}.{{ $i }}.start" />
+                                        <x-filament::input :disabled="read_only()" type="time" wire:model.live.debounce.400ms="edit.{{ $d }}.{{ $i }}.start" />
                                     </x-filament::input.wrapper>
                                     <span class="mx-1 text-xs text-gray-500">à</span>
                                     <x-filament::input.wrapper class="w-28">
-                                        <x-filament::input type="time" wire:model.live.debounce.400ms="edit.{{ $d }}.{{ $i }}.end" />
+                                        <x-filament::input :disabled="read_only()" type="time" wire:model.live.debounce.400ms="edit.{{ $d }}.{{ $i }}.end" />
                                     </x-filament::input.wrapper>
-                                    <x-filament::icon-button icon="heroicon-m-x-mark" color="gray" size="sm" label="Supprimer cette plage" tooltip="Supprimer cette plage"
+                                    <x-filament::icon-button :disabled="read_only()" icon="heroicon-m-x-mark" color="gray" size="sm" label="Supprimer cette plage" tooltip="Supprimer cette plage"
                                         wire:click="removeSlot({{ $d }}, {{ $i }})" />
                                 </div>
                             @empty
@@ -142,24 +142,24 @@
                             @endforelse
 
                             @if ($filled->count() < \App\Okofen\TimeProgram::SLOTS)
-                                <x-filament::link tag="button" icon="heroicon-m-plus" size="sm" wire:click="addSlot({{ $d }})">Ajouter une plage</x-filament::link>
+                                <x-filament::link :disabled="read_only()" tag="button" icon="heroicon-m-plus" size="sm" wire:click="addSlot({{ $d }})">Ajouter une plage</x-filament::link>
                             @endif
 
                             <div class="ml-auto flex items-center gap-1">
                                 @if ($perDay)
                                 <x-filament::dropdown placement="bottom-end">
                                     <x-slot name="trigger">
-                                        <x-filament::button color="gray" size="xs" icon="heroicon-m-document-duplicate">Recopier</x-filament::button>
+                                        <x-filament::button :disabled="read_only()" color="gray" size="xs" icon="heroicon-m-document-duplicate">Recopier</x-filament::button>
                                     </x-slot>
                                     <x-filament::dropdown.list>
-                                        <x-filament::dropdown.list.item wire:click="copyDay({{ $d }}, 'weekdays')">Sur lundi – vendredi</x-filament::dropdown.list.item>
-                                        <x-filament::dropdown.list.item wire:click="copyDay({{ $d }}, 'weekend')">Sur samedi – dimanche</x-filament::dropdown.list.item>
-                                        <x-filament::dropdown.list.item wire:click="copyDay({{ $d }}, 'all')">Sur toute la semaine</x-filament::dropdown.list.item>
+                                        <x-filament::dropdown.list.item :disabled="read_only()" wire:click="copyDay({{ $d }}, 'weekdays')">Sur lundi – vendredi</x-filament::dropdown.list.item>
+                                        <x-filament::dropdown.list.item :disabled="read_only()" wire:click="copyDay({{ $d }}, 'weekend')">Sur samedi – dimanche</x-filament::dropdown.list.item>
+                                        <x-filament::dropdown.list.item :disabled="read_only()" wire:click="copyDay({{ $d }}, 'all')">Sur toute la semaine</x-filament::dropdown.list.item>
                                     </x-filament::dropdown.list>
                                 </x-filament::dropdown>
                                 @endif
                                 @if ($filled->isNotEmpty())
-                                    <x-filament::icon-button icon="heroicon-o-trash" color="gray" label="Vider la journée" tooltip="Supprimer toutes les plages" wire:click="clearDay({{ $d }})" />
+                                    <x-filament::icon-button :disabled="read_only()" icon="heroicon-o-trash" color="gray" label="Vider la journée" tooltip="Supprimer toutes les plages" wire:click="clearDay({{ $d }})" />
                                 @endif
                             </div>
                         </div>

@@ -18,6 +18,7 @@
     La page Livewire doit exposer applyOne(key), factoryOne(key) et resetOne(key) (trait AppliesSettings).
 --}}
 @php
+    $disabled = $disabled || read_only();
     $catalog = app(\App\Okofen\Catalog::class);
     $label ??= $param ? $catalog->label($param) : $key;
     $isFactory = $factory !== null && $value !== null && $value !== '' && abs((float) $value - (float) $factory) < 1e-6;

@@ -40,11 +40,6 @@ class BoilerSettings extends Page
     #[Url]
     public string $level = 'basic';
 
-    #[Url]
-    public string $group = 'all';
-
-    public string $search = '';
-
     /** clé sûre => valeur actuelle */
     public array $values = [];
 
@@ -244,21 +239,15 @@ class BoilerSettings extends Page
     protected function getViewData(): array
     {
         $catalog = app(Catalog::class);
-        $search = mb_strtolower(trim($this->search));
         $params = $catalog->parameters()
             ->filter(fn ($p) => $p['level'] === $this->level)
             // Réglés sur leur page dédiée : pas de doublon ici
             ->reject(fn ($p) => in_array($p['name'], self::elsewhere(), true))
-            ->filter(fn ($p) => $this->group === 'all' || $p['group'] === $this->group)
-            ->filter(fn ($p) => $search === '' || str_contains(mb_strtolower($catalog->label($p).' '.($p['short_fr'] ?? '').' '.$p['name'].' '.($p['description'] ?? '')), $search))
             ->filter(fn ($p) => array_key_exists(self::key($p['name']), $this->values))
             ->groupBy('group');
 
-        $groupsWithItems = $catalog->parameters()->filter(fn ($p) => $p['level'] === $this->level)->pluck('group')->unique();
-
         return [
             'params' => $params,
-            'groups' => collect($catalog->groups())->only($groupsWithItems->all())->all(),
             'catalog' => $catalog,
             'changes' => $this->changes(),
             'history' => BoilerParameterChange::query()->with('user')->latest()->limit(30)->get(),

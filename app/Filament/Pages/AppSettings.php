@@ -41,6 +41,12 @@ class AppSettings extends Page
 
     private const SECTIONS = ['boiler', 'equipment', 'pellets', 'climate', 'archive', 'alerts'];
 
+    /** Démo en lecture seule : page absente (adresse de la chaudière, identifiants, URL secrète du rapport). */
+    public static function canAccess(): bool
+    {
+        return ! read_only();
+    }
+
     public function mount(): void
     {
         $data = [];

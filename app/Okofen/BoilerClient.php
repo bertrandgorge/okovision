@@ -26,7 +26,7 @@ class BoilerClient
 
     private ?CookieJar $jar = null;
 
-    /** Mode « cache seul » : toute requête vers la chaudière échoue aussitôt (voir cacheOnly()) */
+    /** Mode « cache seul » : toute requête vers la chaudière échoue aussitôt (voir cacheOnly()) ; toujours en démo (read_only()) */
     private static bool $offline = false;
 
     public function __construct(
@@ -160,8 +160,8 @@ class BoilerClient
 
     private function call(string $action, string $body, bool $expectJson = true, bool $retry = true): array
     {
-        if (self::$offline) {
-            throw new BoilerOffline('Lecture de la chaudière en attente');
+        if (self::$offline || read_only()) {
+            throw new BoilerOffline(read_only() ? 'Valeur pas encore relevée, non disponible dans la démo' : 'Lecture de la chaudière en attente');
         }
         $this->ensureLoggedIn();
 
@@ -238,8 +238,8 @@ class BoilerClient
 
     private function http(): PendingRequest
     {
-        if (self::$offline) {
-            throw new BoilerOffline('Lecture de la chaudière en attente');
+        if (self::$offline || read_only()) {
+            throw new BoilerOffline(read_only() ? 'Valeur pas encore relevée, non disponible dans la démo' : 'Lecture de la chaudière en attente');
         }
 
         return Http::timeout((int) settings('boiler.timeout', 20))

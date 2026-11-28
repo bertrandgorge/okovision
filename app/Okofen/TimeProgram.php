@@ -4,6 +4,7 @@ namespace App\Okofen;
 
 use App\Models\BoilerParameterChange;
 use App\Okofen\Exceptions\BoilerException;
+use App\Okofen\Exceptions\BoilerOffline;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -81,10 +82,19 @@ class TimeProgram
      */
     public function read(string $circuit, int $program): array
     {
-        $raw = $this->readRaw($circuit, $program);
-        $active = $this->client->getOne(self::activeVariable($circuit));
+        $last = "time_program.last.{$circuit}.{$program}";
+        try {
+            $raw = $this->readRaw($circuit, $program);
+            $active = $this->client->getOne(self::activeVariable($circuit));
+        } catch (BoilerOffline $e) {
+            // Démo en lecture seule : la chaudière n'est jamais interrogée, on montre la dernière lecture connue
+            return (read_only() ? Cache::get($last) : null) ?? throw $e;
+        }
 
-        return ['days' => self::decode($raw, self::base($circuit, $program)), 'active' => $active?->ok ? (int) $active->value() : null];
+        $result = ['days' => self::decode($raw, self::base($circuit, $program)), 'active' => $active?->ok ? (int) $active->value() : null];
+        Cache::put($last, $result, now()->addDays(30));
+
+        return $result;
     }
 
     /** Clé de cache des plages du programme actif d'un circuit (vidée à chaque écriture d'un programme du circuit). */

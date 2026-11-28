@@ -31,8 +31,8 @@
                             <td class="text-end">{{ $fmt($a->bytes / 1024) }} Ko</td>
                             <td>{{ $a->purged ? 'hors base' : 'aussi en base' }}</td>
                             <td class="space-x-2 text-end">
-                                <x-filament::link tag="button" wire:click="download('{{ $a->month }}')" size="sm">Télécharger</x-filament::link>
-                                @if ($a->purged)<x-filament::link tag="button" wire:click="restore('{{ $a->month }}')" wire:confirm="Réinjecter ce mois dans la base ?" size="sm">Restaurer</x-filament::link>@endif
+                                <x-filament::link :disabled="read_only()" tag="button" wire:click="download('{{ $a->month }}')" size="sm">Télécharger</x-filament::link>
+                                @if ($a->purged)<x-filament::link :disabled="read_only()" tag="button" wire:click="restore('{{ $a->month }}')" wire:confirm="Réinjecter ce mois dans la base ?" size="sm">Restaurer</x-filament::link>@endif
                             </td>
                         </tr>
                     @empty

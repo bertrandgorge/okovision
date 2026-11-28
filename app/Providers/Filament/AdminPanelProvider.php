@@ -4,8 +4,9 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\EditProfile;
 use App\Filament\Auth\MagicLinkLogin;
+use App\Http\Middleware\AuthenticateOrReadOnly;
 use App\Http\Middleware\RefreshRememberCookie;
-use Filament\Http\Middleware\Authenticate;
+use Filament\Facades\Filament;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -16,6 +17,7 @@ use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -37,6 +39,8 @@ class AdminPanelProvider extends PanelProvider
             ->authGuard('okovision')
             ->login(MagicLinkLogin::class)
             ->profile(EditProfile::class)
+            // Mode sombre : réglage du profil (jamais automatique). Clair pour les visiteurs de la démo.
+            ->darkMode(fn () => (bool) Filament::auth()->user()?->dark_mode, isForced: true)
             ->colors([
                 'primary' => Color::Orange,
                 'gray' => Color::Stone,
@@ -73,8 +77,11 @@ class AdminPanelProvider extends PanelProvider
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
             ])
+            // Sans session : consultation en lecture seule (démo) au lieu de la redirection vers la connexion.
+            // Persistant : s'applique aussi aux requêtes Livewire des pages.
             ->authMiddleware([
-                Authenticate::class,
-            ]);
+                AuthenticateOrReadOnly::class,
+            ], isPersistent: true)
+            ->renderHook(PanelsRenderHook::BODY_START, fn () => read_only() ? view('filament.read-only-banner') : '');
     }
 }

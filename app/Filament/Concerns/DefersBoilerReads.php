@@ -20,6 +20,9 @@ trait DefersBoilerReads
     /** Appelé en JS après l'affichage : lit la chaudière pour ce qui manquait au cache, puis la page se met à jour */
     public function loadBoiler(): void
     {
+        if (read_only()) {
+            return; // démo : la chaudière n'est jamais interrogée, la page garde les dernières valeurs connues
+        }
         $this->fetching = true;
         $pending = $this->boilerPending;
         $this->boilerPending = false;

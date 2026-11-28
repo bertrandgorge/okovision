@@ -97,7 +97,21 @@ class BoilerService
             Cache::forget($key);
         }
 
-        $rows = Cache::remember($key, 120, fn () => array_map(fn (BoilerValue $v) => $v->toArray(), $this->client->get($names)));
+        $last = self::PARAMS_CACHE.'.last.'.md5(implode(',', $names));
+        try {
+            $rows = Cache::remember($key, 120, function () use ($names, $last) {
+                $rows = array_map(fn (BoilerValue $v) => $v->toArray(), $this->client->get($names));
+                Cache::put($last, $rows, now()->addDays(30));
+
+                return $rows;
+            });
+        } catch (BoilerOffline $e) {
+            // Démo en lecture seule : la chaudière n'est jamais interrogée, on montre la dernière lecture connue
+            $rows = read_only() ? Cache::get($last) : null;
+            if ($rows === null) {
+                throw $e;
+            }
+        }
 
         return array_map(fn (array $a) => BoilerValue::fromArray($a), $rows);
     }

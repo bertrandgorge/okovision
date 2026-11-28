@@ -74,6 +74,7 @@ h3 { font-size: 1.2rem; margin: 1.8em 0 .4em; }
 .hero { padding: 72px 0 40px; }
 .hero h1 { font-size: clamp(2rem, 5vw, 3.2rem); margin: 0 0 .3em; max-width: 18ch; }
 .hero .lead { font-size: 1.2rem; color: var(--muted); max-width: 60ch; margin: 0 0 1.6em; }
+.hero .hero-hint { font-size: .92rem; color: var(--muted); margin: 12px 0 0; }
 .page-hero { padding: 56px 0 8px; }
 .page-hero h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin: 0 0 .3em; }
 .page-hero .lead { color: var(--muted); font-size: 1.1rem; max-width: 65ch; }

@@ -85,13 +85,13 @@
                     :changed="$this->isSettingChanged($key)" :factory="$this->factoryValue($key)" :help="$help[$key] ?? null" :disabled="$error !== null || $boilerPending">
                     <x-filament::input.wrapper :valid="! $this->isSettingChanged($key)" :suffix="$p['unit'] ?? null">
                         @if (($p['type'] ?? '') === 'enum')
-                            <x-filament::input.select wire:model.live="edit.{{ $key }}">
+                            <x-filament::input.select :disabled="read_only()" wire:model.live="edit.{{ $key }}">
                                 @foreach ($p['options'] as $v => $label)
                                     <option value="{{ $v }}">{{ $label }}</option>
                                 @endforeach
                             </x-filament::input.select>
                         @else
-                            <x-filament::input type="number" wire:model.live.debounce.500ms="edit.{{ $key }}"
+                            <x-filament::input :disabled="read_only()" type="number" wire:model.live.debounce.500ms="edit.{{ $key }}"
                                 :step="$steps[$key] ?? 1" :min="$p['min'] ?? null" :max="$p['max'] ?? null" />
                         @endif
                     </x-filament::input.wrapper>

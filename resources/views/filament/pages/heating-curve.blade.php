@@ -79,7 +79,7 @@
                             :changed="$this->isSettingChanged($key)" :factory="$this->factoryValue($key)" :help="$r['help']" :disabled="$error !== null || $boilerPending"
                             x-bind:class="hl.includes('{{ $key }}') && '{{ $hlClass }}'">
                             <x-filament::input.wrapper :valid="! $this->isSettingChanged($key)" :suffix="$r['unit'] ?: null">
-                                <x-filament::input type="number" wire:model.live.debounce.500ms="edit.{{ $key }}" :step="$r['step']" :min="$r['min']" :max="$r['max']" />
+                                <x-filament::input :disabled="read_only()" type="number" wire:model.live.debounce.500ms="edit.{{ $key }}" :step="$r['step']" :min="$r['min']" :max="$r['max']" />
                             </x-filament::input.wrapper>
                         </x-setting-row>
                     @endforeach
@@ -143,7 +143,7 @@
                                         }
                                     @endphp
                                     <x-filament::input.wrapper :valid="! $this->isSettingChanged('influence')">
-                                        <x-filament::input.select wire:model.live="edit.influence">
+                                        <x-filament::input.select :disabled="read_only()" wire:model.live="edit.influence">
                                             @foreach ($levels as $v => $text)
                                                 <option value="{{ $v }}">{{ $v }} : {{ $text }}</option>
                                             @endforeach
@@ -151,7 +151,7 @@
                                     </x-filament::input.wrapper>
                                 @else
                                     <x-filament::input.wrapper :valid="! $this->isSettingChanged($key)" :suffix="$r['unit'] ?: null">
-                                        <x-filament::input type="number" wire:model.live.debounce.500ms="edit.{{ $key }}" :step="$r['step']" :min="$r['min']" :max="$r['max']" />
+                                        <x-filament::input :disabled="read_only()" type="number" wire:model.live.debounce.500ms="edit.{{ $key }}" :step="$r['step']" :min="$r['min']" :max="$r['max']" />
                                     </x-filament::input.wrapper>
                                 @endif
                             </x-setting-row>
@@ -235,7 +235,7 @@
                     la courbe qui reproduit les consignes réellement nécessaires (après correction par la sonde d'ambiance) est :
                 </p>
                 <p class="my-3 text-lg font-semibold">pente {{ $fmt($learned['suggestion']['slope']) }} · pied {{ $fmt($learned['suggestion']['foot']) }} °C</p>
-                <x-filament::button size="sm" wire:click="applySuggestion({{ $learned['suggestion']['slope'] }}, {{ $learned['suggestion']['foot'] }})" icon="heroicon-o-arrow-down-tray">Reprendre dans l'éditeur</x-filament::button>
+                <x-filament::button :disabled="read_only()" size="sm" wire:click="applySuggestion({{ $learned['suggestion']['slope'] }}, {{ $learned['suggestion']['foot'] }})" icon="heroicon-o-arrow-down-tray">Reprendre dans l'éditeur</x-filament::button>
             @else
                 <p class="text-sm text-gray-500">Pas assez de mesures en chauffe sur la période pour apprendre la courbe.</p>
             @endif

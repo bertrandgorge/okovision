@@ -9,7 +9,7 @@
 
     <div class="flex flex-wrap items-center gap-3 text-sm text-gray-500">
         <span>Période analysée : du {{ \Carbon\Carbon::parse($result['period']['from'])->format('d/m/Y') }} au {{ \Carbon\Carbon::parse($result['period']['to'])->format('d/m/Y') }} ({{ $s['days'] }} jours)</span>
-        <x-filament::link tag="button" wire:click="refreshAnalysis" icon="heroicon-o-arrow-path" size="sm">Recalculer</x-filament::link>
+        <x-filament::link :disabled="read_only()" tag="button" wire:click="refreshAnalysis" icon="heroicon-o-arrow-path" size="sm">Recalculer</x-filament::link>
         @if ($error)<x-filament::badge color="warning">Chaudière injoignable : réglages actuels inconnus</x-filament::badge>@endif
     </div>
 
@@ -70,7 +70,7 @@
                             </div>
                         </div>
                         @if ($rec['changes'] && ! $error)
-                            <x-filament::button size="sm" :color="$rec['level'] === 'expert' ? 'warning' : 'primary'"
+                            <x-filament::button :disabled="read_only()" size="sm" :color="$rec['level'] === 'expert' ? 'warning' : 'primary'"
                                 wire:click="applyRecommendation('{{ $rec['id'] }}')"
                                 wire:confirm="{{ $rec['level'] === 'expert' ? 'Réglage technicien : confirmez-vous l\'écriture sur la chaudière ?' : 'Appliquer cette recommandation sur la chaudière ?' }}"
                                 icon="heroicon-o-check">
@@ -106,8 +106,8 @@
             <p>Commencez en <strong>mode simulation</strong> : les décisions sont journalisées sans être envoyées à la chaudière. Chaque bascule écrit 2 valeurs dans l'automate ; avec des blocs d'au moins 2 h, cela reste limité (≈ 10 écritures par jour).</p>
         </div>
         <form wire:submit="savePilot" class="grid gap-4 md:grid-cols-4">
-            <label class="flex items-center gap-2 text-sm"><x-filament::input.checkbox wire:model="pilot.enabled" /> Activer le pilotage</label>
-            <label class="flex items-center gap-2 text-sm"><x-filament::input.checkbox wire:model="pilot.dry_run" /> Mode simulation</label>
+            <label class="flex items-center gap-2 text-sm"><x-filament::input.checkbox :disabled="read_only()" wire:model="pilot.enabled" /> Activer le pilotage</label>
+            <label class="flex items-center gap-2 text-sm"><x-filament::input.checkbox :disabled="read_only()" wire:model="pilot.dry_run" /> Mode simulation</label>
             <div class="md:col-span-2 text-sm text-gray-500">État : <strong>{{ ['idle' => 'inactif', 'block' => 'bloc de chauffe', 'pause' => 'pause'][$pilotState['phase']] ?? $pilotState['phase'] }}</strong>
                 @if ($pilotState['since']) depuis {{ \Carbon\Carbon::parse($pilotState['since'])->format('d/m H:i') }} @endif</div>
             @foreach ([
@@ -118,17 +118,17 @@
             ] as $k => [$label, $unit])
                 <div>
                     <label class="text-sm font-medium">{{ $label }}</label>
-                    <x-filament::input.wrapper :suffix="$unit"><x-filament::input type="number" step="0.1" wire:model="pilot.{{ $k }}" /></x-filament::input.wrapper>
+                    <x-filament::input.wrapper :disabled="read_only()" :suffix="$unit"><x-filament::input :disabled="read_only()" type="number" step="0.1" wire:model="pilot.{{ $k }}" /></x-filament::input.wrapper>
                 </div>
             @endforeach
             <div>
                 <label class="text-sm font-medium">Plage horaire</label>
                 <div class="flex gap-2">
-                    <x-filament::input.wrapper><x-filament::input type="time" wire:model="pilot.window_start" /></x-filament::input.wrapper>
-                    <x-filament::input.wrapper><x-filament::input type="time" wire:model="pilot.window_end" /></x-filament::input.wrapper>
+                    <x-filament::input.wrapper :disabled="read_only()"><x-filament::input :disabled="read_only()" type="time" wire:model="pilot.window_start" /></x-filament::input.wrapper>
+                    <x-filament::input.wrapper :disabled="read_only()"><x-filament::input :disabled="read_only()" type="time" wire:model="pilot.window_end" /></x-filament::input.wrapper>
                 </div>
             </div>
-            <div class="md:col-span-4"><x-filament::button type="submit" icon="heroicon-o-check">Enregistrer</x-filament::button></div>
+            <div class="md:col-span-4"><x-filament::button :disabled="read_only()" type="submit" icon="heroicon-o-check">Enregistrer</x-filament::button></div>
         </form>
 
         @if ($actions->isNotEmpty())

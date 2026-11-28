@@ -10,7 +10,7 @@
                 .($on ? 'notifié — cliquer pour retirer' : 'non notifié — cliquer pour ajouter')
                 .($channel->enabled ? '' : ' · canal désactivé');
         @endphp
-        <x-filament::icon-button
+        <x-filament::icon-button :disabled="read_only()"
             :icon="$channel->type->getIcon()"
             :color="$on ? 'primary' : 'gray'"
             :tooltip="$tooltip"

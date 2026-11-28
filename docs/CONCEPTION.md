@@ -164,7 +164,7 @@ Les assets front (`public/build`) sont compilés en local et **versionnés** : l
    git clone https://github.com/bertrandgorge/okovision.git okovision
    cd okovision
    composer install --no-dev --optimize-autoloader
-   cp .env.example .env    # puis éditer : APP_ENV=production, APP_DEBUG=false, APP_URL, DB_*, MAIL_* (indispensable : la connexion se fait par lien envoyé par e-mail), BOILER_URL
+   cp .env.example .env    # puis éditer : APP_ENV=production, APP_DEBUG=false, APP_URL, DB_*, MAIL_* (indispensable : la connexion se fait par lien envoyé par e-mail), BOILER_URL ; DEMO_MODE=true ouvre une démo publique en lecture seule aux visiteurs non connectés (désactivée par défaut)
    php artisan key:generate
    php artisan migrate --force
    php artisan db:seed --force          # règles d'alerte par défaut

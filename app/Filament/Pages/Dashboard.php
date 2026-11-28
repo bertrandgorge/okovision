@@ -103,7 +103,7 @@ class Dashboard extends BaseDashboard
                 ->icon(Heroicon::OutlinedDocumentText)
                 ->color('gray')
                 // Lien partageable (avec le jeton, créé au besoin) : à copier tel quel pour un assistant IA, sans session
-                ->url(fn () => ReportToken::url(), shouldOpenInNewTab: true)
+                ->url(fn () => read_only() ? null : ReportToken::url(), shouldOpenInNewTab: true)
                 ->tooltip('Document Markdown complet à fournir à un assistant IA pour diagnostic'),
             Action::make('refresh')
                 ->label('Actualiser')

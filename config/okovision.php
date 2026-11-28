@@ -7,6 +7,10 @@
 
 return [
 
+    // Démo publique en lecture seule : sans session, on consulte toutes les pages sans rien pouvoir modifier.
+    // Désactivée par défaut (connexion obligatoire). Lu uniquement depuis l'environnement, jamais depuis l'écran Paramètres.
+    'demo' => (bool) env('DEMO_MODE', false),
+
     'catalog_path' => resource_path('okofen/catalog.yaml'),
 
     'boiler' => [

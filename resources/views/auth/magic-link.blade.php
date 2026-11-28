@@ -8,7 +8,6 @@
 <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
 <style>
   :root { --bg:#fafaf9; --card:#fff; --text:#1c1917; --muted:#78716c; --border:#e7e5e4; --accent:#f97316; --accent-hover:#ea580c; color-scheme: light; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0c0a09; --card:#1c1917; --text:#f5f5f4; --muted:#a8a29e; --border:#292524; color-scheme: dark; } }
   body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:16px; box-sizing:border-box; }
   .card { width:100%; max-width:420px; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:32px; box-sizing:border-box; text-align:center; }
   h1 { font-size:1.4rem; margin:16px 0 8px; }

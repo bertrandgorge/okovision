@@ -19,8 +19,21 @@ class PanelAccessTest extends TestCase
             ->assertOk();
     }
 
-    public function test_guests_are_redirected_to_login(): void
+    public function test_guests_must_log_in_by_default(): void
     {
-        $this->get('/donnees')->assertRedirect('/login');
+        $this->assertFalse(config('okovision.demo'));
+
+        foreach (['/', '/donnees', '/chauffage', '/parametres'] as $url) {
+            $this->get($url)->assertRedirect('/login');
+        }
+        $this->assertFalse(read_only());
+    }
+
+    public function test_with_demo_mode_guests_browse_read_only_but_need_a_session_for_their_profile(): void
+    {
+        config(['okovision.demo' => true]);
+
+        $this->get('/donnees')->assertOk()->assertSee('Démo en lecture seule');
+        $this->get('/profile')->assertRedirect('/login');
     }
 }

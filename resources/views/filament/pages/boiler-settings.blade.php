@@ -11,17 +11,6 @@
             <x-filament::tabs.item :active="$level === 'basic'" wire:click="$set('level', 'basic')" icon="heroicon-o-star">Essentiels</x-filament::tabs.item>
             <x-filament::tabs.item :active="$level === 'expert'" wire:click="$set('level', 'expert')" icon="heroicon-o-wrench-screwdriver">Avancés (technicien)</x-filament::tabs.item>
         </x-filament::tabs>
-        <x-filament::input.wrapper class="w-56">
-            <x-filament::input.select wire:model.live="group">
-                <option value="all">Toutes les catégories</option>
-                @foreach ($groups as $key => $label)
-                    <option value="{{ $key }}">{{ $label }}</option>
-                @endforeach
-            </x-filament::input.select>
-        </x-filament::input.wrapper>
-        <x-filament::input.wrapper class="w-64" prefix-icon="heroicon-o-magnifying-glass">
-            <x-filament::input type="search" wire:model.live.debounce.300ms="search" placeholder="Rechercher un réglage…" />
-        </x-filament::input.wrapper>
         @if ($changes)
             <x-filament::badge color="warning">{{ count($changes) }} modification(s) non appliquée(s)</x-filament::badge>
             <x-filament::link tag="button" wire:click="resetEdit" size="sm">Annuler</x-filament::link>
@@ -71,7 +60,7 @@
                                 <span class="text-sm text-gray-400">illisible</span>
                             @elseif ($options)
                                 <x-filament::input.wrapper :disabled="! $writable">
-                                    <x-filament::input.select wire:model.live="edit.{{ $k }}" :disabled="! $writable">
+                                    <x-filament::input.select wire:model.live="edit.{{ $k }}" :disabled="read_only() || ! $writable">
                                         @foreach ($options as $value => $label)
                                             <option value="{{ $value }}">{{ $label }}</option>
                                         @endforeach
@@ -79,7 +68,7 @@
                                 </x-filament::input.wrapper>
                             @else
                                 <x-filament::input.wrapper :suffix="$unit" :disabled="! $writable">
-                                    <x-filament::input type="number" wire:model.live.debounce.500ms="edit.{{ $k }}" :step="$step" :min="$min" :max="$max" :disabled="! $writable" />
+                                    <x-filament::input type="number" wire:model.live.debounce.500ms="edit.{{ $k }}" :step="$step" :min="$min" :max="$max" :disabled="read_only() || ! $writable" />
                                 </x-filament::input.wrapper>
                             @endif
                         </div>
@@ -96,7 +85,7 @@
             </div>
         </x-filament::section>
     @empty
-        <x-filament::section><p class="text-sm text-gray-500">Aucun réglage ne correspond.</p></x-filament::section>
+        <x-filament::section><p class="text-sm text-gray-500">Aucun réglage disponible.</p></x-filament::section>
     @endforelse
 
     <x-filament::section heading="Journal des modifications" icon="heroicon-o-clipboard-document-list" collapsible collapsed>
