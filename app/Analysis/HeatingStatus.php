@@ -4,6 +4,7 @@ namespace App\Analysis;
 
 use App\Okofen\BoilerService;
 use App\Okofen\BoilerValue;
+use App\Okofen\Exceptions\BoilerOffline;
 use App\Okofen\TimeProgram;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -60,11 +61,15 @@ class HeatingStatus
             $read = $this->boiler->read(array_values(self::P));
             $p = array_map(fn ($n) => isset($read[$n]) ? $read[$n]->value() : null, self::P);
             $p['party_end_raw'] = isset($read[self::P['party_end']]) && $read[self::P['party_end']]->ok ? $read[self::P['party_end']]->raw : null;
+        } catch (BoilerOffline $e) {
+            throw $e; // rendu « cache seul » : l'explication attend la lecture différée plutôt que d'être fausse
         } catch (\Throwable) {
             $p = array_fill_keys(array_keys(self::P), null) + ['party_end_raw' => null];
         }
         try {
             $windows = $this->programs->windows('hk');
+        } catch (BoilerOffline $e) {
+            throw $e;
         } catch (\Throwable) {
             $windows = null;
         }

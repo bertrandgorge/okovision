@@ -9,7 +9,8 @@
         $dhw = $v['dhw1_temp'] ?? $last?->dhw1_temp_on;
     @endphp
 
-    <div wire:poll.120s class="space-y-6">
+    {{-- La page s'affiche avec le cache ; la lecture de la chaudière se fait ensuite en différé (et toutes les 2 min) --}}
+    <div wire:init="loadBoiler" wire:poll.120s="loadBoiler" class="space-y-6">
         {{-- Choix de la journée détaillée plus bas (comme l'ancienne page « Journée ») --}}
         <div class="flex flex-wrap items-center gap-2">
             <x-filament::icon-button icon="heroicon-o-chevron-left" wire:click="previous" label="Jour précédent" tooltip="Jour précédent" color="gray" />
@@ -36,6 +37,11 @@
                     · lecture directe {{ \Carbon\Carbon::parse($live['at'])->format('H:i:s') }}
                 @endif
             </span>
+            @if ($pending)
+                <span class="inline-flex items-center gap-1 text-sm text-gray-500">
+                    <x-filament::loading-indicator class="h-4 w-4" /> lecture de la chaudière…
+                </span>
+            @endif
         </div>
 
         {{-- Pourquoi le chauffage tourne ou non (règles du régulateur, docs/REGULATION-OKOFEN.md) --}}

@@ -6,6 +6,7 @@ use App\Analysis\HeatingCurve;
 use App\Models\BoilerCounter;
 use App\Models\BoilerParameterChange;
 use App\Okofen\Exceptions\BoilerException;
+use App\Okofen\Exceptions\BoilerOffline;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Cache;
 
@@ -16,6 +17,9 @@ use Illuminate\Support\Facades\Cache;
 class BoilerService
 {
     private const LIVE_CACHE = 'okofen.live';
+
+    /** Dernière lecture réussie (1 jour), affichée en attendant la lecture différée */
+    private const LIVE_LAST = 'okofen.live.last';
 
     private const PARAMS_CACHE = 'okofen.params';
 
@@ -32,9 +36,10 @@ class BoilerService
     }
 
     /**
-     * Valeurs instantanées pour le tableau de bord (cache 60 s).
+     * Valeurs instantanées pour le tableau de bord (cache 60 s). En mode BoilerClient::cacheOnly() sans valeur en cache :
+     * résultat vide marqué 'pending' => true.
      *
-     * @return array{at: string, values: array<string, mixed>, labels: array<string, string|null>, error: string|null}
+     * @return array{at: ?string, values: array<string, mixed>, labels: array<string, string|null>, error: string|null, pending?: bool}
      */
     public function live(bool $fresh = false): array
     {
@@ -45,23 +50,38 @@ class BoilerService
             }
         }
 
-        return Cache::remember(self::LIVE_CACHE, 60, function () {
-            try {
-                $live = $this->catalog->live();
-                $values = $this->client->get($live->pluck('name')->all());
-                $out = [];
-                $labels = [];
-                foreach ($live as $key => $item) {
-                    $v = $values[$item['name']] ?? null;
-                    $out[$key] = $v?->value();
-                    $labels[$key] = $v?->label();
-                }
+        try {
+            return Cache::remember(self::LIVE_CACHE, 60, fn () => $this->fetchLive());
+        } catch (BoilerOffline) {
+            // Mode « cache seul » sans lecture récente : dernière lecture connue (ou rien), marquée en attente ; la page
+            // déclenche la vraie lecture en différé
+            return ['pending' => true] + Cache::get(self::LIVE_LAST, ['at' => null, 'values' => [], 'labels' => [], 'error' => null]);
+        }
+    }
 
-                return ['at' => now()->toIso8601String(), 'values' => $out, 'labels' => $labels, 'error' => null];
-            } catch (BoilerException $e) {
-                return ['at' => now()->toIso8601String(), 'values' => [], 'labels' => [], 'error' => $e->getMessage()];
-            }
-        });
+    /** @return array{at: string, values: array<string, mixed>, labels: array<string, string|null>, error: string|null} */
+    private function fetchLive(): array
+    {
+        try {
+            $live = $this->catalog->live();
+            $values = $this->client->get($live->pluck('name')->all());
+        } catch (BoilerOffline $e) {
+            throw $e;
+        } catch (BoilerException $e) {
+            return ['at' => now()->toIso8601String(), 'values' => [], 'labels' => [], 'error' => $e->getMessage()];
+        }
+
+        $out = [];
+        $labels = [];
+        foreach ($live as $key => $item) {
+            $v = $values[$item['name']] ?? null;
+            $out[$key] = $v?->value();
+            $labels[$key] = $v?->label();
+        }
+        $result = ['at' => now()->toIso8601String(), 'values' => $out, 'labels' => $labels, 'error' => null];
+        Cache::put(self::LIVE_LAST, $result, now()->addDay());
+
+        return $result;
     }
 
     /**

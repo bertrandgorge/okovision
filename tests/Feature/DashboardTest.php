@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Dashboard;
 use App\Models\User;
+use App\Okofen\BoilerClient;
 use App\Okofen\BoilerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
@@ -30,5 +34,32 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertSee('min 8,6 · max 12,4 °C')
             ->assertSee('min 18,1 · max 19,6 °C');
+    }
+
+    public function test_page_renders_without_calling_the_boiler_then_reads_it_deferred(): void
+    {
+        settings()->set('boiler.url', 'http://boiler.test');
+        Http::fake(['*' => Http::response('', 500)]);
+        $user = User::factory()->create();
+
+        // Premier rendu : aucune requête vers la chaudière, la lecture est annoncée en attente
+        $this->actingAs($user)->get('/')->assertOk()->assertSee('lecture de la chaudière…');
+        Http::assertNothingSent();
+
+        // Appel différé (wire:init) : la chaudière est interrogée
+        Livewire::actingAs($user)->test(Dashboard::class)
+            ->call('loadBoiler')
+            ->assertSee('Chaudière injoignable')
+            ->assertDontSee('lecture de la chaudière…');
+        Http::assertSent(fn ($r) => str_starts_with($r->url(), 'http://boiler.test'));
+    }
+
+    public function test_cache_only_mode_never_reaches_the_boiler(): void
+    {
+        Http::fake();
+        $live = BoilerClient::cacheOnly(fn () => app(BoilerService::class)->live());
+
+        $this->assertTrue($live['pending']);
+        Http::assertNothingSent();
     }
 }

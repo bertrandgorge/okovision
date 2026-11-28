@@ -10,8 +10,10 @@ use App\Diagnostics\ReportToken;
 use App\Models\AlertEvent;
 use App\Models\BurnerCycle;
 use App\Models\DailyStat;
+use App\Okofen\BoilerClient;
 use App\Okofen\BoilerService;
 use App\Okofen\Catalog;
+use App\Okofen\Exceptions\BoilerOffline;
 use App\Okofen\MeasurementImporter;
 use App\Okofen\SpecialPrograms;
 use Carbon\CarbonImmutable;
@@ -59,6 +61,30 @@ class Dashboard extends BaseDashboard
             return;
         }
         $this->date = $next->format('Y-m-d');
+    }
+
+    /**
+     * Vrai seulement pendant l'appel différé loadBoiler() : les autres rendus (chargement de la page, changement de jour)
+     * n'interrogent jamais la chaudière et se contentent du cache, pour s'afficher sans attendre.
+     */
+    private bool $fetching = false;
+
+    /** Appelé en JS après l'affichage (wire:init) puis périodiquement (wire:poll) : lit la chaudière et met la page à jour */
+    public function loadBoiler(): void
+    {
+        $this->fetching = true;
+        $this->party = false;
+    }
+
+    /**
+     * @template T
+     *
+     * @param  callable(): T  $fn
+     * @return T
+     */
+    private function boiler(callable $fn): mixed
+    {
+        return $this->fetching ? $fn() : BoilerClient::cacheOnly($fn);
     }
 
     /** @var array{active: bool, until: ?CarbonImmutable}|null|false false = pas encore lu */
@@ -119,7 +145,7 @@ class Dashboard extends BaseDashboard
     private function partyState(): ?array
     {
         if ($this->party === false) {
-            $party = rescue(fn () => app(SpecialPrograms::class)->read()['party'], null, report: false);
+            $party = rescue(fn () => $this->boiler(fn () => app(SpecialPrograms::class)->read()['party']), null, report: false);
             $this->party = $party === null ? null : ['active' => $party['active'], 'until' => $party['end']];
         }
 
@@ -137,6 +163,12 @@ class Dashboard extends BaseDashboard
 
     protected function getViewData(): array
     {
+        return $this->boiler(fn () => $this->viewData());
+    }
+
+    /** @return array<string, mixed> */
+    private function viewData(): array
+    {
         $live = app(BoilerService::class)->live();
         $last = DB::table('measurements')->orderByDesc('ts')->first();
         $stock = app(StockEstimator::class);
@@ -145,22 +177,25 @@ class Dashboard extends BaseDashboard
         $range = $this->dayRange($live['values'] ?? [], $lastDay);
 
         // Les recommandations ne nécessitent pas la chaudière : on utilise les derniers réglages connus (cache)
-        $advice = Cache::remember('okovision.dashboard.advice', now()->addHours(3), function () {
+        $advice = rescue(fn () => Cache::remember('okovision.dashboard.advice', now()->addHours(3), function () {
             try {
                 $boiler = app(BoilerService::class);
                 $params = $boiler->read(array_values(Advisor::P));
                 $values = array_map(fn ($n) => isset($params[$n]) ? $params[$n]->value() : null, Advisor::P);
 
                 return app(Advisor::class)->analyse($values, $boiler->currentCurve());
+            } catch (BoilerOffline $e) {
+                throw $e;
             } catch (\Throwable) {
                 return null;
             }
-        });
+        }), null, report: false);
 
         $status = $live['values']['status'] ?? ($last?->pe1_status);
 
         return [
             'live' => $live,
+            'pending' => $live['pending'] ?? false,
             'last' => $last,
             'status' => $status,
             'statusLabel' => $live['labels']['status'] ?? app(Catalog::class)->statusLabel($status === null ? null : (int) $status),

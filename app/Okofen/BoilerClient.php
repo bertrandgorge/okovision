@@ -3,6 +3,7 @@
 namespace App\Okofen;
 
 use App\Okofen\Exceptions\BoilerException;
+use App\Okofen\Exceptions\BoilerOffline;
 use GuzzleHttp\Cookie\CookieJar;
 use GuzzleHttp\Cookie\SetCookie;
 use Illuminate\Http\Client\PendingRequest;
@@ -25,11 +26,34 @@ class BoilerClient
 
     private ?CookieJar $jar = null;
 
+    /** Mode « cache seul » : toute requête vers la chaudière échoue aussitôt (voir cacheOnly()) */
+    private static bool $offline = false;
+
     public function __construct(
         private readonly ?string $baseUrl = null,
         private readonly ?string $user = null,
         private readonly ?string $password = null,
     ) {}
+
+    /**
+     * Exécute $fn sans aucune requête vers la chaudière : seules les valeurs déjà en cache sont servies, une lecture
+     * manquante lève BoilerOffline (jamais mise en cache). Sert au rendu des pages, la lecture se faisant en différé.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $fn
+     * @return T
+     */
+    public static function cacheOnly(callable $fn): mixed
+    {
+        $previous = self::$offline;
+        self::$offline = true;
+        try {
+            return $fn();
+        } finally {
+            self::$offline = $previous;
+        }
+    }
 
     public function baseUrl(): string
     {
@@ -136,6 +160,9 @@ class BoilerClient
 
     private function call(string $action, string $body, bool $expectJson = true, bool $retry = true): array
     {
+        if (self::$offline) {
+            throw new BoilerOffline('Lecture de la chaudière en attente');
+        }
         $this->ensureLoggedIn();
 
         try {
@@ -211,6 +238,10 @@ class BoilerClient
 
     private function http(): PendingRequest
     {
+        if (self::$offline) {
+            throw new BoilerOffline('Lecture de la chaudière en attente');
+        }
+
         return Http::timeout((int) settings('boiler.timeout', 20))
             ->connectTimeout(5)
             ->withUserAgent('Okovision/2');
